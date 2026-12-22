@@ -10,18 +10,18 @@ using Npgsql;
 record Hit(Passage Source, double Similarity, double Lexical);
 record Query(string? Question, string Mode = "hybrid");
 
-class Search
+partial class Search
 {
     readonly NpgsqlDataSource db;
     readonly IEmbeddingGenerator<string, Embedding<float>>? embeddings;
     readonly IChatClient? chat;
-    public string Mode => embeddings == null ? "Local" : "Semantic";
-    public Passage[] Pages { get; }
+    public string Mode => embeddings == null && !UseOllama ? "Local" : "Semantic";
+    public volatile Passage[] Pages = [];
 
     public Search(IConfiguration config, NpgsqlDataSource database)
     {
         db = database;
-        Pages = Library.Read(config["Library"] ?? "../examples").ToArray();
+        this.config = config;
         if (string.IsNullOrWhiteSpace(config["AI_KEY"])) return;
         var options = new OpenAIClientOptions();
         if (!string.IsNullOrWhiteSpace(config["AI_ENDPOINT"])) options.Endpoint = new Uri(config["AI_ENDPOINT"]!);
@@ -36,8 +36,9 @@ class Search
     static string[] Terms(string s) => Regex.Matches(s.ToLowerInvariant(), @"[\p{L}\p{N}]+")
         .Select(m => m.Value).Where(t => !Stop.Contains(t)).Distinct().ToArray();
 
-    async Task<string> Vector(string text, CancellationToken ct)
+    async Task<string> Vector(string text, CancellationToken ct, bool query = false)
     {
+        if (UseOllama) return await Ollama(text, query, ct);
         if (embeddings != null)
             return JsonSerializer.Serialize((await embeddings.GenerateVectorAsync(text, cancellationToken: ct)).ToArray());
         var v = new float[768];
@@ -48,30 +49,6 @@ class Search
         }
         v[0] += 0.001f;
         return JsonSerializer.Serialize(v);
-    }
-
-    public async Task Index()
-    {
-        await using var conn = await db.OpenConnectionAsync();
-        await using var tx = await conn.BeginTransactionAsync();
-        await using var setup = new NpgsqlCommand("""
-            CREATE EXTENSION IF NOT EXISTS vector;
-            CREATE TABLE IF NOT EXISTS passages (
-              project text, path text, section text, title text, body text, embedding vector,
-              words tsvector GENERATED ALWAYS AS (to_tsvector('simple',title || ' ' || body)) STORED,
-              PRIMARY KEY(project,path,section));
-            CREATE INDEX IF NOT EXISTS passages_words ON passages USING gin(words);
-            TRUNCATE passages;
-            """, conn, tx);
-        await setup.ExecuteNonQueryAsync();
-        foreach (var p in Pages)
-        {
-            await using var cmd = new NpgsqlCommand("INSERT INTO passages(project,path,section,title,body,embedding) VALUES ($1,$2,$3,$4,$5,$6::vector)", conn, tx);
-            foreach (var value in new[] { p.Project, p.Path, p.Section, p.Title, p.Text, await Vector(p.Title + " " + p.Text, default) })
-                cmd.Parameters.AddWithValue(value);
-            await cmd.ExecuteNonQueryAsync();
-        }
-        await tx.CommitAsync();
     }
 
     public async Task<IResult> Ask(string project, Query request, CancellationToken ct)
@@ -96,7 +73,7 @@ class Search
                 SELECT DISTINCT path,section,title,body,sim,lex FROM candidates
                 """);
             cmd.Parameters.AddWithValue(project);
-            cmd.Parameters.AddWithValue(await Vector(q, ct));
+            cmd.Parameters.AddWithValue(await Vector(q, ct, true));
             cmd.Parameters.AddWithValue(string.Join(" | ", terms));
             cmd.Parameters.AddWithValue(request.Mode == "hybrid");
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -120,13 +97,15 @@ class Search
             if (int.TryParse(reply.Text.Trim(), out int n) && n > 0 && n <= top.Length) source = top[n - 1].Source;
         }
         else if (top.FirstOrDefault() is { } first &&
-                 Coverage(first.Source.Title + " " + first.Source.Text) >= 0.5)
+                 (Coverage(first.Source.Title + " " + first.Source.Text) >= 0.5 ||
+                  (UseOllama && first.Similarity >= config.GetValue("SEMANTIC_MIN", 0.70))))
             source = first.Source;
         return Results.Ok(new
         {
             answer = source?.Text ?? "Not in the docs.",
             source,
-            matches = top.Select(h => h.Source.Id)
+            matches = top.Select(h => h.Source.Id),
+            candidates = top.Select(h => new { h.Source.Id, h.Similarity, h.Source.Title })
         });
     }
 }

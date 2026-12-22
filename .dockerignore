@@ -8,3 +8,6 @@
 projects
 tests
 **/test-results
+imports
+*.log
+compose.override.yaml

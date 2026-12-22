@@ -318,3 +318,32 @@ h2 {
     margin-top: 22px;
   }
 }
+
+.note {
+  display: grid;
+  box-shadow: none;
+  border: 0;
+  padding: 16px 0;
+}
+.note textarea,
+.note input {
+  background: #f4f7f3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  width: 100%;
+  padding: 12px;
+}
+.note textarea {
+  min-height: 145px;
+  resize: vertical;
+}
+.note button {
+  justify-content: center;
+}
+aside {
+  overflow: auto;
+}
+nav {
+  min-height: 90px;
+}

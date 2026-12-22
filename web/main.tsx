@@ -28,24 +28,40 @@ async function get(path: string, options?: RequestInit) {
   return res.json();
 }
 function App() {
-  const [data, setData] = useState<{ projects: Project[]; mode: string }>();
+  const [data, setData] = useState<{
+    projects: Project[];
+    mode: string;
+    stale: boolean;
+  }>();
   const [error, setError] = useState(false);
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    get("projects")
-      .then(setData)
-      .catch(() => setError(true));
+    const refresh = () =>
+      get("projects")
+        .then((value) => {
+          setData(value);
+          setError(false);
+        })
+        .catch(() => setError(true));
+    refresh();
+    const timer = setInterval(refresh, 10000);
+    window.addEventListener("refreshCatalog", refresh);
     const update = () => setHash(location.hash);
     window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("refreshCatalog", refresh);
+      window.removeEventListener("hashchange", update);
+    };
   }, []);
-  if (error) return <p>Cannot connect to Folio. Check the API and refresh.</p>;
+  if (error && !data)
+    return <p>Cannot connect to Folio. Check the API and refresh.</p>;
   if (!data) return <p>Opening library…</p>;
   if (!data.projects.length)
     return (
       <p>
-        No projects indexed. Add Markdown files inside a project folder and
-        restart Folio.
+        No projects indexed. Add Markdown files inside a project folder and wait
+        for indexing.
       </p>
     );
   const [id, part] = hash.slice(1).split("/");
@@ -63,14 +79,45 @@ function App() {
 function Workspace({
   projects,
   project,
+  stale,
   mode,
   part,
 }: {
   projects: Project[];
   project: Project;
+  stale: boolean;
   mode: string;
   part?: string;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState(false);
+  async function memory(note?: Record<string, FormDataEntryValue>) {
+    setSaving(true);
+    setFailure(false);
+    try {
+      const response = await fetch(
+        "/api/" +
+          project.id +
+          "/decisions" +
+          (note ? "" : "/" + section?.id.split("#").pop()),
+        {
+          method: note ? "POST" : "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: note ? JSON.stringify(note) : undefined,
+        },
+      );
+      if (!response.ok) throw Error();
+      setEditing(false);
+      window.dispatchEvent(new Event("refreshCatalog"));
+      if (note) location.hash = link(await response.json());
+      else close();
+    } catch {
+      setFailure(true);
+    } finally {
+      setSaving(false);
+    }
+  }
   const [open, setOpen] = useState(innerWidth > 760);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -109,6 +156,7 @@ function Workspace({
         });
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setEditing(false);
         if (part) close();
         hideMobile();
       }
@@ -187,6 +235,19 @@ function Workspace({
               <Plus size={18} />
               New chat
             </button>
+            <button
+              onClick={() => {
+                hideMobile();
+                setEditing(true);
+                setFailure(false);
+              }}
+            >
+              <BookOpen size={17} />
+              Save decision
+            </button>
+            {stale && (
+              <p role="alert">Index refresh failed. Showing older sources.</p>
+            )}
             <h3>
               Sources <span>{files.length}</span>
             </h3>
@@ -292,6 +353,53 @@ function Workspace({
           </small>
         </footer>
       </main>
+      {editing && (
+        <div className="overlay">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label="Project decision"
+          >
+            <header>
+              Decision · {name}
+              <button
+                aria-label="Cancel"
+                disabled={saving}
+                onClick={() => setEditing(false)}
+              >
+                <X />
+              </button>
+            </header>
+            <form
+              className="note"
+              onSubmit={(e) => {
+                e.preventDefault();
+                memory(Object.fromEntries(new FormData(e.currentTarget)));
+              }}
+            >
+              <input
+                required
+                autoFocus
+                name="title"
+                placeholder="Decision title"
+                maxLength={120}
+              />
+              <textarea
+                required
+                name="text"
+                placeholder="What did we decide and why?"
+                maxLength={1600}
+              />
+              <small>
+                Saved in this project and searchable by connected agents. Omit
+                secrets.
+              </small>
+              {failure && <p role="alert">Could not save this decision.</p>}
+              <button disabled={saving}>Save to {name}</button>
+            </form>
+          </section>
+        </div>
+      )}
       {part && (
         <div className="overlay" onClick={close}>
           <section
@@ -309,6 +417,17 @@ function Workspace({
             </header>
             <h2>{section?.title}</h2>
             <p>{section?.text}</p>
+            {section?.path === "@memory/Decisions" && (
+              <button
+                disabled={saving}
+                onClick={() => {
+                  if (confirm("Delete this saved decision?")) memory();
+                }}
+              >
+                Delete decision
+              </button>
+            )}
+            {failure && <p role="alert">Could not update this decision.</p>}
             <button
               onClick={async () => {
                 await navigator.clipboard.writeText(location.href);

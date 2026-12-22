@@ -22,8 +22,14 @@ services:
       - "127.0.0.1:${PORT:-5087}:8080"
     volumes:
       - ${PROJECTS_DIR:-./examples}:/library:ro
+      - ./imports:/imports:ro
     environment:
       Library: /library
+      Imports: /imports
+      SCAN_SECONDS: ${SCAN_SECONDS:-10}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      SEMANTIC_MIN: ${SEMANTIC_MIN:-0.70}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-nomic-embed-text}
       ConnectionStrings__Index: Host=db;Database=folio;Username=postgres;Password=local-folio
       AI_KEY: ${AI_KEY:-}
       AI_ENDPOINT: ${AI_ENDPOINT:-}

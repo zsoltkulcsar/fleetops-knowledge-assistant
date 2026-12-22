@@ -9,3 +9,5 @@ projects/
 *.log
 *.local
 compose.override.yaml
+imports/*.json
+imports/*.tmp
