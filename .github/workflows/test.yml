@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 24
       - run: docker compose up -d --build
-      - run: curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:5087/api/projects
+      - run: curl --fail --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:5087/api/projects
       - run: node tests/evaluate.mjs
       - uses: actions/setup-dotnet@v4
         with:
