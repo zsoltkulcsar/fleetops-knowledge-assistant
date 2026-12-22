@@ -1,0 +1,33 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: local-folio
+      POSTGRES_DB: folio
+    ports:
+      - "127.0.0.1:${DB_PORT:-55471}:5432"
+    volumes:
+      - index:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d folio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-5087}:8080"
+    volumes:
+      - ${PROJECTS_DIR:-./examples}:/library:ro
+    environment:
+      Library: /library
+      ConnectionStrings__Index: Host=db;Database=folio;Username=postgres;Password=local-folio
+      AI_KEY: ${AI_KEY:-}
+      AI_ENDPOINT: ${AI_ENDPOINT:-}
+      AI_EMBED: ${AI_EMBED:-}
+      AI_CHAT: ${AI_CHAT:-}
+volumes:
+  index:
