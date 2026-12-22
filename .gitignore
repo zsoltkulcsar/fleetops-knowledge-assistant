@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/wwwroot/
+**/test-results/
+.env
+projects/
+*.log
+*.local
+compose.override.yaml
+imports/*.json
+imports/*.tmp

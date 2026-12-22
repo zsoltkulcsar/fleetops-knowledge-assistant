@@ -1,0 +1,152 @@
+[
+  {
+    "project": "atlas",
+    "question": "How do I start local development?",
+    "expected": "Engineering.md#local-development"
+  },
+  {
+    "project": "atlas",
+    "question": "How long are database backups retained?",
+    "expected": "Engineering.md#database-backups"
+  },
+  {
+    "project": "atlas",
+    "question": "What are the API rate limits?",
+    "expected": "Engineering.md#rate-limits"
+  },
+  {
+    "project": "atlas",
+    "question": "What powers the search index?",
+    "expected": "Engineering.md#search-index"
+  },
+  {
+    "project": "atlas",
+    "question": "When are production releases?",
+    "expected": "Release guide.md#production-releases"
+  },
+  {
+    "project": "atlas",
+    "question": "What is the rollback procedure?",
+    "expected": "Release guide.md#rollback-procedure"
+  },
+  {
+    "project": "atlas",
+    "question": "When should we remove feature flags?",
+    "expected": "Release guide.md#feature-flags"
+  },
+  {
+    "project": "atlas",
+    "question": "How often does staging refresh?",
+    "expected": "Release guide.md#staging-environment"
+  },
+  {
+    "project": "atlas",
+    "question": "When is customer support open?",
+    "expected": "Handbook.md#support-hours"
+  },
+  {
+    "project": "atlas",
+    "question": "What is the critical incident response?",
+    "expected": "Handbook.md#incident-response"
+  },
+  {
+    "project": "atlas",
+    "question": "How does account deletion work?",
+    "expected": "Handbook.md#account-deletion"
+  },
+  {
+    "project": "atlas",
+    "question": "When are design reviews?",
+    "expected": "Handbook.md#design-reviews"
+  },
+  {
+    "project": "atlas",
+    "question": "Which payroll vendor do we use?",
+    "expected": null
+  },
+  {
+    "project": "atlas",
+    "question": "What is the podcast duration?",
+    "expected": null
+  },
+  {
+    "project": "atlas",
+    "question": "How much is a parking permit?",
+    "expected": null
+  },
+  {
+    "project": "studio",
+    "question": "When are production releases?",
+    "expected": "Publishing.md#production-releases"
+  },
+  {
+    "project": "studio",
+    "question": "Where is the editorial calendar?",
+    "expected": "Publishing.md#editorial-calendar"
+  },
+  {
+    "project": "studio",
+    "question": "What is the podcast duration?",
+    "expected": "Publishing.md#podcast-duration"
+  },
+  {
+    "project": "studio",
+    "question": "What size are cover images?",
+    "expected": "Publishing.md#cover-images"
+  },
+  {
+    "project": "studio",
+    "question": "When are author payments issued?",
+    "expected": "Contributors.md#author-payments"
+  },
+  {
+    "project": "studio",
+    "question": "What is the maximum pitch length?",
+    "expected": "Contributors.md#pitch-length"
+  },
+  {
+    "project": "studio",
+    "question": "What consent is needed for guest interviews?",
+    "expected": "Contributors.md#guest-interviews"
+  },
+  {
+    "project": "studio",
+    "question": "What does the style guide say about headings?",
+    "expected": "Contributors.md#style-guide"
+  },
+  {
+    "project": "studio",
+    "question": "What are support hours?",
+    "expected": "Operations.md#support-hours"
+  },
+  {
+    "project": "studio",
+    "question": "Where do we store the audio archive?",
+    "expected": "Operations.md#audio-archive"
+  },
+  {
+    "project": "studio",
+    "question": "What is the correction policy?",
+    "expected": "Operations.md#correction-policy"
+  },
+  {
+    "project": "studio",
+    "question": "What is the newsletter schedule?",
+    "expected": "Operations.md#newsletter-schedule"
+  },
+  {
+    "project": "studio",
+    "question": "What are the API rate limits?",
+    "expected": null
+  },
+  {
+    "project": "studio",
+    "question": "Who owns the delivery truck?",
+    "expected": null
+  },
+  {
+    "project": "studio",
+    "question": "How much is a parking permit?",
+    "expected": null
+  }
+]
